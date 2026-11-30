@@ -120,6 +120,7 @@ export async function publishArticle(): Promise<{ success: boolean; keyword?: st
         hospitals.length = 0;
         hospitals.push(...result.hospitals);
         promotedAdvantages = result.advantages;
+        if (promoted.overrides && hospitals[0]?.id === promoted.hospital.id) Object.assign(hospitals[0], promoted.overrides);
         console.log(`[Publish] Promoted hospital applied: ${promoted.hospital.name}`);
       }
 
