@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         { source: '/sitemap.xml', destination: '/api/sitemap' },
+        { source: '/sitemaps/:lang', destination: '/api/sitemap/:lang' },
       ],
     };
   },

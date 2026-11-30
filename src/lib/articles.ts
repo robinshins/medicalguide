@@ -105,19 +105,12 @@ export const getArticle = cache(async (lang: string, category: string, slug: str
   return null;
 });
 
-// --- Get all article slugs for sitemap (cheap: reads ≤26 index docs) ---
-// Replaces a full collection scan (12K+ docs/day × crawler frequency) with
-// a bounded read of the pre-aggregated indexes. Each index holds the latest
-// 500 items per (category, lang) — ample headroom for current volume.
-//
-// NOTE: if any (category, lang) grows past 500 items, older slugs drop from
-// this output. When that becomes a real concern, split into sub-sitemaps or
-// add a paged index.
-export async function getAllArticleSlugsFromIndex(): Promise<
+// --- Get article slugs for sitemap from the sharded index (all articles) ---
+export async function getAllArticleSlugsFromIndex(onlyLang?: string): Promise<
   { lang: string; category: string; slug: string; publishedAt?: string }[]
 > {
   const tasks: Promise<ArticleSummary[]>[] = [];
-  for (const lang of SUPPORTED_LANGUAGES) {
+  for (const lang of onlyLang ? [onlyLang] : SUPPORTED_LANGUAGES) {
     tasks.push(readArticleIndex(lang, 'dental'));
     tasks.push(readArticleIndex(lang, 'dermatology'));
   }

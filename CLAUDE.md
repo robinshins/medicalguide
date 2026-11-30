@@ -62,7 +62,7 @@ Routes follow `[lang]/[category]/[slug]` pattern supporting 13 languages × 2 ca
 |---|---|
 | `articles` | **dental** articles only |
 | `articles_derma` | **dermatology** articles only |
-| `articles-index` | pre-aggregated summaries, doc id `{category}-{lang}` (e.g. `dental-ko`), latest 500 items each |
+| `articles-index` | pre-aggregated summaries, sharded: `{category}-{lang}` (newest 400) + `{category}-{lang}_a1..aN` archives |
 | `keywords` | publish queue (9,025 docs) |
 | `comments` | user comments |
 
@@ -89,7 +89,8 @@ Dermatology publishing for **this** site has not started yet, so `articles_derma
 
 - `node rebuild-articles-index.js` — one-shot backfill of `articles-index/` docs from the two article collections. Run after `ArticleSummary` schema changes or to recover from drift.
 - Publish paths call `upsertArticleIndex()` automatically; manual rebuild is only for recovery.
-- Index caps at 500 items per `{category}-{lang}` (~250KB, safe under 1MB). Category pages fall back to a full collection scan for page 6+ or search queries.
+- The index holds every article (sharded since 2026-11-30; before that it was capped at 500 and older articles fell out of listings and the sitemap). Keep the shard rule in `src/lib/articlesIndex.ts`, `publish-action.js` and `rebuild-articles-index.js` identical.
+- `/sitemap.xml` is a sitemap index; per-language sitemaps are at `/sitemaps/{lang}.xml`.
 
 ### Environment Variables
 

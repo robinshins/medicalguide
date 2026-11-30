@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getArticles, getArticleSummaries } from '@/lib/articles';
+import { getArticleSummaries } from '@/lib/articles';
 import { SUPPORTED_LANGUAGES, UI_TRANSLATIONS, LANG_CONFIG } from '@/lib/i18n';
 import type { SupportedLang, ArticleSummary } from '@/lib/types';
 import type { Metadata } from 'next';
@@ -57,24 +57,10 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   const query = (qParam || '').trim();
   const queryLower = query.toLowerCase();
 
-  // Index holds latest 500 items (5 pages at 100/page). Use it for the common
-  // case (browse page 1-5, no search). Fall back to full collection scan when
-  // the user searches or paginates past the index cap — expensive but rare.
-  const INDEX_PAGES = 5;
-  const needsFullCollection = !!query || currentPage > INDEX_PAGES;
-
+  // 색인이 전체 글을 담고 있어 페이지 이동·검색 모두 색인만 읽는다.
   let allArticles: ArticleSummary[] = [];
   try {
-    if (needsFullCollection) {
-      const full = await getArticles(lang, category);
-      allArticles = full.map(a => ({
-        id: a.id, slug: a.slug, category: a.category, lang: a.lang,
-        title: a.title, metaDescription: a.metaDescription,
-        publishedAt: a.publishedAt, region: a.region, specialty: a.specialty,
-      }));
-    } else {
-      allArticles = await getArticleSummaries(lang, category);
-    }
+    allArticles = await getArticleSummaries(lang, category);
   } catch {
     // Firestore may not have data yet
   }

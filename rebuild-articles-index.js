@@ -18,7 +18,7 @@ admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
 const db = admin.firestore();
 
 const INDEX_COLLECTION = 'articles-index';
-const MAX_ITEMS_PER_INDEX = 500;
+const SHARD_MAX_ITEMS = 400; // src/lib/articlesIndex.ts, publish-action.js와 같게
 const COLLECTIONS = [
   { name: 'articles', category: 'dental' },
   { name: 'articles_derma', category: 'dermatology' },
@@ -59,36 +59,39 @@ async function rebuildFromCollection({ name, category }) {
   return byLang;
 }
 
-async function writeIndexDoc(category, lang, items) {
+// head = 최신 400편, 나머지는 _a1(가장 오래됨).._aN
+async function writeIndexDocs(category, lang, items, written) {
   items.sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
-  const capped = items.slice(0, MAX_ITEMS_PER_INDEX);
-  const id = `${category}-${lang}`;
-  await db.collection(INDEX_COLLECTION).doc(id).set({
-    category,
-    lang,
-    items: capped,
-    updatedAt: new Date().toISOString(),
-  });
-  console.log(`  ${id}: ${items.length} total → wrote ${capped.length}`);
-}
-
-async function deleteIndexDoc(id) {
-  await db.collection(INDEX_COLLECTION).doc(id).delete();
-  console.log(`  deleted ${id}`);
+  const headId = `${category}-${lang}`;
+  const docs = [[headId, items.slice(0, SHARD_MAX_ITEMS)]];
+  const rest = items.slice(SHARD_MAX_ITEMS).reverse(); // 오래된 것부터
+  for (let i = 0, n = 1; i < rest.length; i += SHARD_MAX_ITEMS, n++) {
+    docs.push([`${headId}_a${n}`, rest.slice(i, i + SHARD_MAX_ITEMS).reverse()]);
+  }
+  for (const [id, chunk] of docs) {
+    await db.collection(INDEX_COLLECTION).doc(id).set({
+      category,
+      lang,
+      items: chunk,
+      updatedAt: new Date().toISOString(),
+    });
+    written.add(id);
+  }
+  console.log(`  ${headId}: ${items.length} total → ${docs.length} docs`);
 }
 
 async function main() {
-  console.log('[Rebuild] Clearing existing index docs...');
-  const existing = await db.collection(INDEX_COLLECTION).get();
-  for (const d of existing.docs) await deleteIndexDoc(d.id);
-
+  // 먼저 덮어쓰고, 남는 문서만 지운다(색인이 비는 구간이 없도록).
+  const written = new Set();
   for (const col of COLLECTIONS) {
     const byLang = await rebuildFromCollection(col);
-    console.log(`\n[Rebuild] Writing ${byLang.size} index docs for ${col.category}...`);
+    console.log(`\n[Rebuild] Writing ${byLang.size} languages for ${col.category}...`);
     for (const [lang, items] of byLang) {
-      await writeIndexDoc(col.category, lang, items);
+      await writeIndexDocs(col.category, lang, items, written);
     }
   }
+  const existing = await db.collection(INDEX_COLLECTION).get();
+  for (const d of existing.docs) if (!written.has(d.id)) await deleteIndexDoc(d.id);
   console.log('\n[Rebuild] Done.');
   process.exit(0);
 }

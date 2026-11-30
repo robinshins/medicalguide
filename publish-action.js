@@ -529,7 +529,9 @@ function articlesCollectionFor(category) {
 
 // --- Articles index (pre-aggregated summaries for home/category pages) ---
 const INDEX_COLLECTION = 'articles-index';
-const MAX_ITEMS_PER_INDEX = 500;
+// 색인은 head({category}-{lang}) + 보관 shard(_a1..aN)로 나눠 전체 글을 담는다.
+// src/lib/articlesIndex.ts, rebuild-articles-index.js와 같은 규칙을 유지할 것.
+const SHARD_MAX_ITEMS = 400;
 
 function articleSummaryFromDoc(doc) {
   return {
@@ -546,21 +548,43 @@ function articleSummaryFromDoc(doc) {
 }
 
 async function upsertArticleIndex(doc) {
-  const ref = db.collection(INDEX_COLLECTION).doc(`${doc.category}-${doc.lang}`);
+  const headId = `${doc.category}-${doc.lang}`;
+  const col = db.collection(INDEX_COLLECTION);
   const summary = articleSummaryFromDoc(doc);
+  const byPublishedDesc = (a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || '');
   await db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    const existing = snap.exists ? ((snap.data() || {}).items || []) : [];
-    const filtered = existing.filter(s => s.id !== summary.id);
-    filtered.push(summary);
-    filtered.sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
-    const capped = filtered.slice(0, MAX_ITEMS_PER_INDEX);
-    tx.set(ref, {
-      category: doc.category,
-      lang: doc.lang,
-      items: capped,
-      updatedAt: new Date().toISOString(),
-    });
+    const headSnap = await tx.get(col.doc(headId));
+    const archiveSnap = await tx.get(col
+      .where(admin.firestore.FieldPath.documentId(), '>=', `${headId}_a`)
+      .where(admin.firestore.FieldPath.documentId(), '<', `${headId}_a\uf8ff`));
+    const shards = new Map([[headId, (headSnap.data() || {}).items || []]]);
+    archiveSnap.docs.forEach(d => shards.set(d.id, d.data().items || []));
+    const changed = new Set([headId]);
+    for (const [id, items] of shards) {
+      const kept = items.filter(s => s.id !== summary.id);
+      if (kept.length !== items.length) { shards.set(id, kept); changed.add(id); }
+    }
+    const head = [summary, ...shards.get(headId)].sort(byPublishedDesc);
+    const overflow = head.splice(SHARD_MAX_ITEMS);
+    shards.set(headId, head);
+    if (overflow.length) {
+      let n = archiveSnap.docs.length;
+      let target = `${headId}_a${n}`;
+      if (n === 0 || shards.get(target).length + overflow.length > SHARD_MAX_ITEMS) {
+        n += 1;
+        target = `${headId}_a${n}`;
+      }
+      shards.set(target, [...overflow, ...(shards.get(target) || [])].sort(byPublishedDesc));
+      changed.add(target);
+    }
+    for (const id of changed) {
+      tx.set(col.doc(id), {
+        category: doc.category,
+        lang: doc.lang,
+        items: shards.get(id),
+        updatedAt: new Date().toISOString(),
+      });
+    }
   });
 }
 
