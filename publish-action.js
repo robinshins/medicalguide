@@ -602,7 +602,7 @@ async function matchWithGPT(naverHospital, kakaoCandidates) {
   ).join('\n');
   try {
     const response = await openaiClient.responses.create({
-      model: 'gpt-5.4-mini', reasoning: { effort: 'low' },
+      model: 'gpt-6-luna', reasoning: { effort: 'low' },
       input: [
         { role: 'developer', content: '병원 매칭 전문가. JSON으로만 응답.' },
         { role: 'user', content: `네이버: "${naverHospital.name}" (주소: ${naverHospital.address || '?'}, 전화: ${naverHospital.phone || '?'})\n\n카카오 후보:\n${candidateList}\n\n같은 병원을 찾아주세요. 이름이 약간 다를 수 있음. 주소/전화로 교차확인. 확실하지 않으면 -1.\n{"matchIndex": 번호, "confidence": 0.0~1.0, "reason": "근거"}` },
@@ -701,7 +701,7 @@ async function getPlaceInfo(browser, placeId) {
       if (vm) naverReviewCount = parseInt(vm[1].replace(/,/g, ''));
       const bm = line.match(/블로그 리뷰\s*([\d,]+)/);
       if (bm) naverBlogReviewCount = parseInt(bm[1].replace(/,/g, ''));
-      if (!address && /^(서울|부산|대구|인천|광주|대전|울산|경기|충|전|강원|제주)/.test(line) && line.length > 5 && line.length < 80) address = line;
+      if (!address && /^(서울|부산|대구|인천|광주|대전|울산|경기|충|전|강원|제주|경남|경북|경상)\S{0,6}\s+\S+(시|군|구)(\s|$)|^세종\S{0,6}\s+\S/.test(line) && line.length > 5 && line.length < 80) address = line;
       if (!phone && /^(0\d{1,2}[-)]|0507|1\d{3}[-)])/.test(line)) phone = line.split(/\s/)[0];
       if (line.startsWith('http') && !homepage) homepage = line;
       if (line.includes('예약') && line.includes('주차') && !facilities) facilities = line;
@@ -1349,7 +1349,7 @@ async function publishOneArticle(keywordData) {
 
       try {
         const response = await openaiClient.responses.create({
-          model: 'gpt-5.4-mini', reasoning: { effort: 'low' },
+          model: 'gpt-6-luna', reasoning: { effort: 'low' },
           input: [
             { role: 'developer', content: '병원 매칭 전문가. 여러 병원을 한번에 매칭. JSON 배열로만 응답.' },
             { role: 'user', content: `아래 ${pendingKakaoMatches.length}개 병원 각각에 대해 카카오 후보 중 같은 병원을 찾아주세요. 주소/전화로 교차확인. 확실하지 않으면 matchIndex: -1.\n\n${batchPrompt}\n\n응답 형식: [{"matchIndex": 번호, "confidence": 0.0~1.0}, ...]` },

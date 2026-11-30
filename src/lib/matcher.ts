@@ -36,7 +36,7 @@ export async function matchKakaoHospital(
 
   try {
     const response = await openai.responses.create({
-      model: 'gpt-5.4-mini',
+      model: 'gpt-6-luna',
       reasoning: { effort: 'low' },
       input: [
         {
@@ -107,7 +107,7 @@ export async function verifyGoogleMatch(
 
   try {
     const response = await openai.responses.create({
-      model: 'gpt-5.4-mini',
+      model: 'gpt-6-luna',
       reasoning: { effort: 'low' },
       input: [
         {
