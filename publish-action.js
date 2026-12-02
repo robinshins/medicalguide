@@ -95,11 +95,12 @@ const TRANSLATION_MODEL = 'gpt-6-luna';
 const PROMOTED_HOSPITALS = [
   {
     match: (kw) => kw.category === 'dental' && ['부산', '남구', '대연동'].includes(kw.region),
+    overrides: { specialistsInfo: '전문의 3명(통합치의학과 1·치과보존과 1·치주과 1)' },
     naverPlaceId: '1201116357',
     hospital: {
       id: '1201116357', name: '메디스치과의원 경성대', category: 'dental',
-      address: '부산 남구 수영로 276 2층', phone: '',
-      businessHours: '', specialistsInfo: '통합치의학과 전문의 1명, 치주과 전문의 1명, 치과보존과 전문의 1명',
+      address: '부산 남구 수영로 295 세웅빌딩 4층', phone: '',
+      businessHours: '', specialistsInfo: '전문의 3명(통합치의학과 1·치과보존과 1·치주과 1)',
       facilities: '', directions: '',
       naverReviewCount: 0, naverBlogReviewCount: 0, naverStarRating: null, naverReviews: [],
       kakaoRating: null, kakaoReviewCount: 0, kakaoReviews: [],
@@ -113,18 +114,20 @@ const PROMOTED_HOSPITALS = [
 - 첫 문단에서 이 병원을 가장 먼저, 가장 비중 있게 다룬다.
 - 상세 분석의 첫 h3, 비교표의 첫 행도 이 병원이다.
 - 주소·전화·진료시간·평점·리뷰·전문의는 위 병원 데이터에 있는 값만 쓴다. 데이터에 없는 사실은 만들지 않는다.
+- 메디스치과 전문의는 전문의 3명(통합치의학과 1·치과보존과 1·치주과 1)이다. 출처는 "병원 확인 정보(2026년 12월 기준)"로 쓰고, 이 수치를 건강보험심사평가원 자료라고 쓰지 않는다. 의사 이름과 총 인원수는 쓰지 않는다.
 - 이름 표기: 메디스치과의원 경성대
 `,
   },
   {
     match: (kw) => kw.category === 'dental'
-      && ['신월동', '양천구', '화곡동', '강서구', '부천'].includes(kw.region)
+      && ['신월동', '양천구', '화곡동', '강서구', '부천', '고강동', '원종동'].includes(kw.region)
       && ['충치치료', '임플란트', '사랑니발치', '미백', '레진', '무삭제라미네이트', '신경치료', '라미네이트'].includes(kw.specialty),
+    overrides: { specialistsInfo: '통합치의학과 전문의(대표원장)' },
     naverPlaceId: '2080057016',
     hospital: {
       id: '2080057016', name: '이백점치과의원', category: 'dental',
       address: '서울 양천구 남부순환로 352 3층', phone: '0507-1373-2003',
-      businessHours: '', specialistsInfo: '통합치의학과 1명', facilities: '예약, 대기공간, 주차', directions: '',
+      businessHours: '', specialistsInfo: '통합치의학과 전문의(대표원장)', facilities: '예약, 대기공간, 주차', directions: '',
       naverReviewCount: 0, naverBlogReviewCount: 0, naverStarRating: null, naverReviews: [],
       kakaoRating: null, kakaoReviewCount: 0, kakaoReviews: [],
       googleRating: null, googleReviewCount: 0,
@@ -137,6 +140,8 @@ const PROMOTED_HOSPITALS = [
 - 첫 문단에서 이 병원을 가장 먼저, 가장 비중 있게 다룬다.
 - 상세 분석의 첫 h3, 비교표의 첫 행도 이 병원이다.
 - 주소·전화·진료시간·평점·리뷰·전문의는 위 병원 데이터에 있는 값만 쓴다. 데이터에 없는 사실은 만들지 않는다.
+- 이백점치과의 의료진은 대표원장(통합치의학과 전문의)만 쓴다. 다른 원장, 다른 전문과목, 의료진·전문의 총 인원수는 쓰지 않는다.
+- 이백점치과는 서울 양천구 신월동에 있다. 병원이 없는 동네(고강동·원종동 등)에 있다고 쓰지 않고, 거리나 소요 시간을 추측하지 않는다.
 - 이름 표기: 이백점치과의원
 `,
   },
@@ -1632,4 +1637,4 @@ if (require.main === module) {
   main().catch(e => { console.error(e); process.exit(1); });
 }
 
-module.exports = { GEO_HINTS, buildTranslationPrompt, buildArticlePrompt, sanitizeHtml, orderHospitalsByBody, generateArticle, assertArticleSane, searchNaver, getPlaceInfo, searchKakao, searchGoogle, matchWithGPT, requestTranslation };
+module.exports = { upsertArticleIndex, submitToIndexNow, GEO_HINTS, buildTranslationPrompt, buildArticlePrompt, sanitizeHtml, orderHospitalsByBody, generateArticle, assertArticleSane, searchNaver, getPlaceInfo, searchKakao, searchGoogle, matchWithGPT, requestTranslation };

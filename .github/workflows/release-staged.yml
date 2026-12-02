@@ -1,0 +1,44 @@
+name: Release Staged Articles
+
+# 미리 써 둔 글을 하루 4편(1회 1편) 공개한다. 대기 글이 없으면 아무것도 하지 않는다.
+on:
+  schedule:
+    - cron: '23 1 * * *'   # KST 10:23
+    - cron: '47 4 * * *'   # KST 13:47
+    - cron: '13 9 * * *'   # KST 18:13
+    - cron: '37 12 * * *'  # KST 21:37
+  workflow_dispatch:
+    inputs:
+      count:
+        description: 'articles to release'
+        default: '1'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - name: Create .env.local
+        run: |
+          cat > .env.local << 'EOF'
+          FIREBASE_PROJECT_ID=${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_CLIENT_EMAIL=${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          FIREBASE_PRIVATE_KEY=${{ secrets.FIREBASE_PRIVATE_KEY }}
+          EOF
+      - name: Firebase service account
+        run: echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' > medicalkorea-2205a-firebase-adminsdk-fbsvc-70fd6e21f4.json
+      - name: Release
+        env:
+          RELEASE_COUNT: ${{ github.event.inputs.count || 1 }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+        run: node release-staged.js
