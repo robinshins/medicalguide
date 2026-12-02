@@ -1,9 +1,24 @@
 // 미리 써 둔 글(staged_articles)을 order 순서대로 RELEASE_COUNT편 공개한다.
 // 해당 키워드는 status='local'이라 일반 발행 크론이 가져가지 않는다.
 const admin = require('firebase-admin');
-const { upsertArticleIndex, submitToIndexNow } = require('./publish-action');
+const { upsertArticleIndex } = require('./publish-action');
 
-const SITE_URL = 'https://medicalguide.co.kr';
+// 정식 호스트는 www다(apex는 307). 네이버 IndexNow는 apex 주소를 403으로 거절한다.
+const HOST = 'www.medicalguide.co.kr';
+const SITE_URL = `https://${HOST}`;
+const KEY = 'c3452bc6ba68afc0a9746c8a940551a6';
+
+async function submitToIndexNow(urls) {
+  const body = JSON.stringify({ host: HOST, key: KEY, keyLocation: `${SITE_URL}/${KEY}.txt`, urlList: urls });
+  for (const endpoint of ['https://api.indexnow.org/indexnow', 'https://www.bing.com/indexnow', 'https://searchadvisor.naver.com/indexnow']) {
+    try {
+      const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body });
+      console.log(`[IndexNow] ${new URL(endpoint).host}: ${res.status}`);
+    } catch (e) {
+      console.log(`[IndexNow] ${new URL(endpoint).host} failed: ${e.message}`);
+    }
+  }
+}
 
 async function main() {
   const db = admin.firestore();
@@ -37,4 +52,5 @@ async function main() {
   process.exit(0);
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
+module.exports = { submitToIndexNow, SITE_URL };
