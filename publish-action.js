@@ -191,7 +191,7 @@ const PROMOTED_HOSPITALS = [
 `,
   },
   {
-    match: (kw) => kw.category === 'dental' && ['평택', '평택고덕', '고덕동'].includes(kw.region),
+    match: (kw) => kw.category === 'dental' && ['평택', '평택고덕', '고덕동', '비전동'].includes(kw.region),
     naverPlaceId: '1364641744',
     hospital: {
       id: '1364641744', name: '고덕퍼스트치과의원', category: 'dental',
@@ -211,6 +211,7 @@ const PROMOTED_HOSPITALS = [
 - 상세 분석의 첫 h3, 비교표의 첫 행도 이 병원이다.
 - 주소·전화·진료시간·평점·리뷰·전문의는 위 병원 데이터에 있는 값만 쓴다. 데이터에 없는 사실은 만들지 않는다.
 - 이름 표기: 고덕퍼스트치과의원
+- 고덕퍼스트치과는 평택시 고덕동에 있다. 비전동 등 병원이 없는 동네에 있다고 쓰지 않고, 거리나 소요 시간을 추측하지 않는다.
 `,
   },
   {
